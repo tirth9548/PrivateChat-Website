@@ -1,0 +1,169 @@
+{
+  "firebase": {
+    "apiKey": "AIzaSyDjHHyeQs8n3T9gVmwyYJ6tiS30ZFl45U4",
+    "authDomain": "chatting-website-6294c.firebaseapp.com",
+    "databaseURL": "https://chatting-website-6294c-default-rtdb.firebaseio.com",
+    "projectId": "chatting-website-6294c",
+    "storageBucket": "chatting-website-6294c.firebasestorage.app",
+    "messagingSenderId": "808641156137",
+    "appId": "1:808641156137:web:f5fe2826aa38ac8b087838",
+    "measurementId": "G-51GJZFMRW4"
+  },
+  "databaseRules": {
+    "rules": {
+      ".read": false,
+      ".write": false,
+      "users": {
+        ".indexOn": [
+          "usernameLowercase"
+        ],
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['username', 'usernameLowercase', 'createdAt'])",
+          "username": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_]{3,20}$/) && (!data.exists() || data.val() === newData.val())"
+          },
+          "usernameLowercase": {
+            ".validate": "newData.isString() && newData.val() === newData.parent().child('username').val().toLowerCase() && (data.exists() ? data.val() === newData.val() : root.child('usernames').child(newData.val()).val() === auth.uid)"
+          },
+          "bio": {
+            ".validate": "newData.isString() && newData.val().length <= 160"
+          },
+          "photoURL": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && (data.exists() ? data.val() === newData.val() : newData.val() === now)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "usernames": {
+        "$name": {
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && $name.matches(/^[a-z0-9_]{3,20}$/)) || (data.val() === auth.uid && !newData.exists()))",
+          ".validate": "newData.isString()"
+        }
+      },
+      "friendRequests": {
+        "$receiver": {
+          ".read": "auth != null && auth.uid === $receiver",
+          "$sender": {
+            ".read": "auth != null && auth.uid === $sender",
+            ".write": "auth != null && ((auth.uid === $sender && !data.exists() && newData.exists() && $sender !== $receiver && !root.child('friends').child($sender).child($receiver).exists()) || (!newData.exists() && (auth.uid === $sender || auth.uid === $receiver)))",
+            ".validate": "newData.hasChildren(['senderUid', 'status', 'createdAt'])",
+            "senderUid": {
+              ".validate": "newData.val() === $sender"
+            },
+            "status": {
+              ".validate": "newData.val() === 'pending'"
+            },
+            "createdAt": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "sentRequests": {
+        "$sender": {
+          ".read": "auth != null && auth.uid === $sender",
+          "$receiver": {
+            ".write": "auth != null && ((auth.uid === $sender && newData.val() === true) || (!newData.exists() && (auth.uid === $sender || auth.uid === $receiver)))",
+            ".validate": "newData.val() === true"
+          }
+        }
+      },
+      "friends": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$friendUid": {
+            ".write": "auth != null && newData.val() === true && ((auth.uid === $uid && root.child('friendRequests').child($uid).child($friendUid).exists()) || (auth.uid === $friendUid && root.child('friendRequests').child($friendUid).child($uid).exists()))",
+            ".validate": "newData.val() === true"
+          }
+        }
+      },
+      "chats": {
+        "$chatId": {
+          "messages": {
+            ".read": "auth != null && ($chatId.beginsWith(auth.uid + '_') || $chatId.endsWith('_' + auth.uid))",
+            "$msgId": {
+              ".write": "auth != null && ($chatId.beginsWith(auth.uid + '_') || $chatId.endsWith('_' + auth.uid)) && ((!data.exists() && newData.child('senderUid').val() === auth.uid && root.child('friends').child(auth.uid).child($chatId.replace(auth.uid, '').replace('_', '')).exists()) || (data.exists() && newData.exists() && data.child('senderUid').val() !== auth.uid && newData.child('senderUid').val() === data.child('senderUid').val() && newData.child('text').val() === data.child('text').val() && newData.child('timestamp').val() === data.child('timestamp').val()))",
+              ".validate": "newData.hasChildren(['senderUid', 'text', 'timestamp', 'delivered', 'read'])",
+              "senderUid": {
+                ".validate": "newData.isString() && (newData.val() === auth.uid || data.val() === newData.val())"
+              },
+              "text": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000"
+              },
+              "timestamp": {
+                ".validate": "newData.isNumber() && (data.exists() ? data.val() === newData.val() : newData.val() === now)"
+              },
+              "delivered": {
+                ".validate": "newData.isBoolean()"
+              },
+              "read": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      },
+      "userChats": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$other": {
+            ".write": "auth != null && (auth.uid === $uid || (auth.uid === $other && root.child('friends').child($uid).child($other).exists()))",
+            "lastText": {
+              ".validate": "newData.isString() && newData.val().length <= 2000"
+            },
+            "lastTimestamp": {
+              ".validate": "newData.isNumber()"
+            },
+            "unread": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "total": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "$f": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "presence": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('friends').child(auth.uid).child($uid).exists())",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['online', 'lastSeen'])",
+          "online": {
+            ".validate": "newData.isBoolean()"
+          },
+          "lastSeen": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "typing": {
+        "$chatId": {
+          ".read": "auth != null && ($chatId.beginsWith(auth.uid + '_') || $chatId.endsWith('_' + auth.uid))",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && ($chatId.beginsWith(auth.uid + '_') || $chatId.endsWith('_' + auth.uid)) && root.child('friends').child(auth.uid).child($chatId.replace(auth.uid, '').replace('_', '')).exists()",
+            ".validate": "newData.val() === true"
+          }
+        }
+      }
+    }
+  }
+}
